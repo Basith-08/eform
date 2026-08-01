@@ -1,0 +1,39 @@
+# Frontend application deployment for the eform platform.
+#
+# This directory is intended to become the root of the frontend repository.
+
+services:
+  web:
+    image: ghcr.io/${GHCR_OWNER}/eform:${IMAGE_TAG}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/', r => process.exit(r.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - edge
+      - eform-internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.eform.rule=Host(`eform.${PLATFORM_DOMAIN}`)"
+      - "traefik.http.routers.eform.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.eform.middlewares=secure-headers@file"
+      - "traefik.http.services.eform.loadbalancer.server.port=3000"
+
+networks:
+  edge:
+    external: true
+  eform-internal:
+    driver: bridge
