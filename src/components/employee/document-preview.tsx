@@ -4,7 +4,13 @@ import type { DocumentItem } from '../../types/models'
 
 export function DocumentPreview({ document }: { document: DocumentItem }) {
   const apiRoot = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api/v1').replace('/api/v1', '')
-  const href = `${apiRoot}/${document.filePath.replace(/^\//, '')}`
+  const normalizedPath = document.filePath.replaceAll('\\', '/').replace(/^\/?\.\//, '').replace(/^\/+/, '')
+  const publicPath = normalizedPath.startsWith('app/uploads/')
+    ? normalizedPath.slice('app/'.length)
+    : normalizedPath.startsWith('uploads/')
+      ? normalizedPath
+      : `uploads/${normalizedPath}`
+  const href = `${apiRoot}/${publicPath}`
 
   return (
     <div className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
